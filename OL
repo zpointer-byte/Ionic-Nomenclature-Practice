@@ -1,0 +1,260 @@
+import React, { useState, useCallback, useEffect } from 'react';
+import { Sparkles, Trophy, RotateCcw } from 'lucide-react';
+
+// --- Confetti Component ---
+// This component generates a burst of simple confetti particles using CSS animations.
+const Confetti = () => {
+  const particles = Array.from({ length: 50 }, (_, i) => (
+    <div
+      key={i}
+      className={`absolute w-2 h-2 rounded-full opacity-0 confetti-particle transition-opacity duration-1000`}
+      style={{
+        backgroundColor: ['#f87171', '#34d399', '#60a5fa', '#facc15'][Math.floor(Math.random() * 4)],
+        top: '50%',
+        left: '50%',
+        animationDelay: `${Math.random() * 0.5}s`,
+        animationDuration: `${1 + Math.random()}s`,
+        '--x': `${(Math.random() - 0.5) * 500}px`, // custom property for animation
+        '--y': `${(Math.random() - 0.5) * 500}px`, // custom property for animation
+        transform: 'translate(-50%, -50%)',
+      }}
+    />
+  ));
+
+  return (
+    <div className="absolute inset-0 z-50 pointer-events-none overflow-hidden">
+      {particles}
+      {/* Define CSS Keyframes inside the component to ensure it's self-contained */}
+      <style jsx="true">{`
+        @keyframes confetti-fall {
+          0% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: translate(var(--x), var(--y)) rotate(360deg) scale(0.5);
+          }
+        }
+        .confetti-particle {
+          animation: confetti-fall var(--animation-duration) ease-out forwards;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+// --- Game Questions (Expanded to 40) ---
+const questions = [
+  // Binary Ionic (Simple) - Q1-10
+  { id: 1, question: "What is the formula for **Sodium Chloride**?", options: ["NaCl₂", "Na₂Cl", "NaCl", "NaClO"], correctAnswer: "NaCl" },
+  { id: 2, question: "Name the compound **MgO**.", options: ["Magnesium Monoxide", "Magnesium Oxide", "Magnesium(II) Oxide", "MonoMagnesium Oxide"], correctAnswer: "Magnesium Oxide" },
+  { id: 3, question: "What is the formula for **Potassium Sulfide**?", options: ["KS", "K₂S", "PS", "P₂S"], correctAnswer: "K₂S" },
+  { id: 4, question: "Name the compound **Al₂O₃**.", options: ["Dialuminum Trioxide", "Aluminum Oxide", "Aluminum(III) Oxide", "Aluminum Trioxide"], correctAnswer: "Aluminum Oxide" },
+  { id: 5, question: "What is the formula for **Barium Iodide**?", options: ["BaI", "BaI₂", "Ba₂I", "BaIO"], correctAnswer: "BaI₂" },
+  { id: 6, question: "Name the compound **Li₃P**.", options: ["Lithium Phosphate", "Lithium Phosphide", "Trilithium Monophosphide", "Lithium (I) Phosphide"], correctAnswer: "Lithium Phosphide" },
+  { id: 7, question: "What is the formula for **Calcium Fluoride**?", options: ["CaF", "Ca₂F", "CaF₂", "CaF₃"], correctAnswer: "CaF₂" },
+  { id: 8, question: "Name the compound **SrBr₂**.", options: ["Strontium Bromine", "Strontium Dibromide", "Strontium Bromide", "Strontium(II) Bromide"], correctAnswer: "Strontium Bromide" },
+  { id: 9, question: "What is the formula for **Aluminum Nitride**?", options: ["AlN", "Al₃N", "AlN₃", "Al₂N₃"], correctAnswer: "AlN" },
+  { id: 10, question: "Name the compound **K₂O**.", options: ["Potassium Dioxide", "Potassium Oxide", "Dipotassium Oxide", "Potassium(I) Oxide"], correctAnswer: "Potassium Oxide" },
+
+  // Binary Ionic (Multivalent/Transition) - Q11-20
+  { id: 11, question: "What is the formula for **Iron(II) Chloride**?", options: ["FeCl", "FeCl₂", "Fe₂Cl", "FeCl₃"], correctAnswer: "FeCl₂" },
+  { id: 12, question: "Name the compound **SnO₂**.", options: ["Tin Oxide", "Tin(II) Oxide", "Tin(IV) Oxide", "Tin Dioxide"], correctAnswer: "Tin(IV) Oxide" },
+  { id: 13, question: "What is the formula for **Copper(I) Oxide**?", options: ["CuO", "Cu₂O", "CuO₂", "Cu₂O₂"], correctAnswer: "Cu₂O" },
+  { id: 14, question: "Name the compound **PbI₄**.", options: ["Lead Iodide", "Lead(IV) Iodide", "Lead Tetraiodide", "Plumbic Iodide"], correctAnswer: "Lead(IV) Iodide" },
+  { id: 15, question: "What is the formula for **Nickel(III) Sulfide**?", options: ["NiS", "Ni₂S₃", "Ni₃S₂", "Ni(HS)₃"], correctAnswer: "Ni₂S₃" },
+  { id: 16, question: "Name the compound **CrO**.", options: ["Chromium Oxide", "Chromium(I) Oxide", "Chromium(II) Oxide", "Chromium(III) Oxide"], correctAnswer: "Chromium(II) Oxide" },
+  { id: 17, question: "What is the formula for **Manganese(IV) Bromide**?", options: ["MnBr", "MnBr₂", "MnBr₄", "Mn₄Br"], correctAnswer: "MnBr₄" },
+  { id: 18, question: "Name the compound **Ag₂S**.", options: ["Silver(I) Sulfide", "Silver Sulfide", "Disilver Sulfide", "Silver(II) Sulfide"], correctAnswer: "Silver Sulfide" }, // Ag is fixed +1
+  { id: 19, question: "What is the formula for **Gold(III) Chloride**?", options: ["AuCl", "AuCl₂", "AuCl₃", "Au₂Cl₃"], correctAnswer: "AuCl₃" },
+  { id: 20, question: "Name the compound **ZnO**.", options: ["Zinc(II) Oxide", "Zinc Monoxide", "Zinc Oxide", "Zinc(I) Oxide"], correctAnswer: "Zinc Oxide" }, // Zn is fixed +2
+
+  // Ternary Ionic (Polyatomic) - Q21-30
+  { id: 21, question: "What is the formula for **Sodium Nitrate**?", options: ["NaNO₃", "Na₂NO₃", "Na(NO₃)₂", "NaN"], correctAnswer: "NaNO₃" },
+  { id: 22, question: "Name the compound **Ca(OH)₂**.", options: ["Calcium Dihydroxide", "Calcium Oxide", "Calcium Hydroxide", "Calcium Hydrogen Oxide"], correctAnswer: "Calcium Hydroxide" },
+  { id: 23, question: "What is the formula for **Potassium Carbonate**?", options: ["KCO₃", "K₂CO₃", "K(CO₃)₂", "P₂CO₃"], correctAnswer: "K₂CO₃" },
+  { id: 24, question: "Name the compound **(NH₄)₂S**.", options: ["Nitrogen Hydride Sulfide", "Ammonium Sulfide", "Diammonium Sulfide", "Ammonium Sulfate"], correctAnswer: "Ammonium Sulfide" },
+  { id: 25, question: "What is the formula for **Magnesium Phosphate**?", options: ["MgPO₄", "Mg₃(PO₄)₂", "Mg₂(PO₄)₃", "Mg₃PO₄"], correctAnswer: "Mg₃(PO₄)₂" },
+  { id: 26, question: "Name the compound **Ba(ClO₃)₂**.", options: ["Barium Chloride", "Barium Chlorate", "Barium (II) Chlorate", "Barium Perchlorate"], correctAnswer: "Barium Chlorate" },
+  { id: 27, question: "What is the formula for **Aluminum Sulfate**?", options: ["AlSO₄", "Al₂(SO₄)₃", "Al₃(SO₄)₂", "Al(SO₄)₃"], correctAnswer: "Al₂(SO₄)₃" },
+  { id: 28, question: "Name the compound **LiC₂H₃O₂**.", options: ["Lithium Carbonate", "Lithium Acetate", "Lithium Hydroxide", "Lithium Oxalate"], correctAnswer: "Lithium Acetate" },
+  { id: 29, question: "What is the formula for **Strontium Cyanide**?", options: ["SrCN", "Sr(CN)₂", "Sr₂CN", "Sr₂C₂N₂"], correctAnswer: "Sr(CN)₂" },
+  { id: 30, question: "Name the compound **KMnO₄**.", options: ["Potassium Permanganate", "Potassium Manganate", "Potassium Manganese Oxide", "Potassium Peroxide"], correctAnswer: "Potassium Permanganate" },
+
+  // Mixed/Complex (Polyatomic + Multivalent) - Q31-40
+  { id: 31, question: "What is the formula for **Iron(III) Carbonate**?", options: ["FeCO₃", "Fe₃(CO₃)₂", "Fe₂(CO₃)₃", "FeCO₂"], correctAnswer: "Fe₂(CO₃)₃" },
+  { id: 32, question: "Name the compound **CuSO₄**.", options: ["Copper Sulfide", "Copper(I) Sulfate", "Copper(II) Sulfate", "Copper Sulfite"], correctAnswer: "Copper(II) Sulfate" },
+  { id: 33, question: "What is the formula for **Lead(II) Chromate**?", options: ["Pb₂CrO₄", "Pb(CrO₄)₂", "PbCrO₄", "Pb₂Cr₂O₇"], correctAnswer: "PbCrO₄" },
+  { id: 34, question: "Name the compound **Cr(NO₃)₃**.", options: ["Chromium Nitrate", "Chromium(II) Nitrate", "Chromium(III) Nitrate", "Chromium Nitrogen Oxide"], correctAnswer: "Chromium(III) Nitrate" },
+  { id: 35, question: "What is the formula for **Manganese(II) Hydroxide**?", options: ["MnOH", "Mn(OH)₂", "Mn(OH)₃", "Mn₂OH"], correctAnswer: "Mn(OH)₂" },
+  { id: 36, question: "Name the compound **Ni(CN)₂**.", options: ["Nickel Cyanide", "Nickel(I) Cyanide", "Nickel(II) Cyanide", "Nickel Carbon Nitride"], correctAnswer: "Nickel(II) Cyanide" },
+  { id: 37, question: "What is the formula for **Tin(IV) Acetate**?", options: ["Sn(C₂H₃O₂)₂", "Sn(C₂H₃O₂)₄", "SnC₂H₃O₂", "SnAc"], correctAnswer: "Sn(C₂H₃O₂)₄" },
+  { id: 38, question: "Name the compound **Fe₂(SO₄)₃**.", options: ["Iron Sulfate", "Iron(II) Sulfate", "Iron(III) Sulfate", "Diiron Trisulfate"], correctAnswer: "Iron(III) Sulfate" },
+  { id: 39, question: "What is the formula for **Mercury(I) Bromide**?", options: ["HgBr", "HgBr₂", "Hg₂(Br)₂", "Hg₂Br"], correctAnswer: "Hg₂Br₂" }, // Hg(I) is dimer
+  { id: 40, question: "Name the compound **VPO₄**.", options: ["Vanadium Phosphate", "Vanadium(III) Phosphate", "Vanadium(V) Phosphate", "Vanadium Phosphite"], correctAnswer: "Vanadium(III) Phosphate" },
+];
+
+// --- Main App Component ---
+const App = () => {
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [feedback, setFeedback] = useState('');
+  const [attempts, setAttempts] = useState(0); // Tracks current attempts (0 or 1)
+  const [showConfetti, setShowConfetti] = useState(false); // Controls confetti display
+  const [isGameOver, setIsGameOver] = useState(false);
+
+  const totalQuestions = questions.length;
+  const currentQuestion = questions[currentQuestionIndex];
+  const maxAttempts = 2; // User gets 2 attempts total (attempts 0 and 1)
+
+  // Use a stable, memoized version of the function
+  const goToNextQuestion = useCallback(() => {
+    // Check if there are more questions
+    if (currentQuestionIndex < totalQuestions - 1) {
+      setCurrentQuestionIndex(prevIndex => prevIndex + 1);
+      setAttempts(0); // Reset attempts for the new question
+      setFeedback('');
+    } else {
+      // Game over state
+      setIsGameOver(true);
+      setFeedback(`Game Over! You scored ${score} out of ${totalQuestions}.`);
+    }
+  }, [currentQuestionIndex, totalQuestions, score]);
+
+  const handleAnswer = useCallback((selectedAnswer) => {
+    if (isGameOver) return;
+
+    const isCorrect = selectedAnswer === currentQuestion.correctAnswer;
+    const isLastAttempt = attempts === maxAttempts - 1;
+
+    if (isCorrect) {
+      setScore(prevScore => prevScore + 1);
+      setFeedback('🎉 Correct! Nicely done!');
+      setShowConfetti(true); // Trigger confetti
+
+      // Wait for confetti/read time, then move on
+      setTimeout(() => {
+        setShowConfetti(false);
+        goToNextQuestion();
+      }, 1500);
+
+    } else {
+      // Incorrect attempt
+      if (!isLastAttempt) {
+        // First incorrect attempt (attempts will become 1)
+        setAttempts(prev => prev + 1);
+        setFeedback(`Try again! You have one attempt left for this question.`);
+      } else {
+        // Second and final incorrect attempt
+        setFeedback(`❌ Incorrect. The correct answer was **${currentQuestion.correctAnswer}**. Moving on.`);
+
+        // Wait for feedback, then move on
+        setTimeout(() => {
+          goToNextQuestion();
+        }, 3000);
+      }
+    }
+  }, [currentQuestion, attempts, isGameOver, goToNextQuestion]);
+
+  // Reset function for the end screen
+  const resetGame = () => {
+    setCurrentQuestionIndex(0);
+    setScore(0);
+    setFeedback('');
+    setAttempts(0);
+    setIsGameOver(false);
+  };
+
+  if (isGameOver) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-gray-50 p-4">
+        <div className="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md text-center border-t-8 border-indigo-500">
+          <Trophy className="w-16 h-16 text-indigo-500 mx-auto mb-4" />
+          <h1 className="text-3xl font-extrabold text-gray-800 mb-4">Challenge Complete!</h1>
+          <p className="text-xl text-gray-700 font-semibold mb-6">
+            Final Score: <span className="text-indigo-600">{score}</span> / {totalQuestions}
+          </p>
+          <button
+            onClick={resetGame}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-full transition duration-300 shadow-lg transform hover:scale-105"
+          >
+            Start New Challenge
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4 font-inter relative">
+      <script src="https://cdn.tailwindcss.com"></script>
+      <style>
+        {`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        .font-inter { font-family: 'Inter', sans-serif; }
+        .confetti-particle {
+          /* Defined in Confetti component using style jsx="true" */
+        }
+        `}
+      </style>
+      
+      {showConfetti && <Confetti />}
+
+      <div className="w-full max-w-lg bg-white p-6 sm:p-8 rounded-xl shadow-2xl border-t-8 border-indigo-500 relative">
+        <header className="flex justify-between items-center mb-6 border-b pb-4">
+          <h1 className="text-2xl font-bold text-gray-800 flex items-center">
+            <Sparkles className="w-6 h-6 text-indigo-500 mr-2" /> Nomenclature Challenge
+          </h1>
+          <div className="text-lg font-medium text-gray-600">
+            {currentQuestionIndex + 1} / {totalQuestions}
+          </div>
+        </header>
+
+        {/* Question Area */}
+        <div className="mb-8">
+          <p className="text-xl font-semibold text-gray-700 mb-4 bg-indigo-50 p-3 rounded-lg shadow-inner">
+            {currentQuestion.question}
+          </p>
+          <p className="text-sm text-gray-500 font-medium flex items-center">
+             <RotateCcw className="w-4 h-4 mr-1 text-red-500"/> Attempts Remaining: <span className="font-bold text-indigo-500 ml-1">{maxAttempts - attempts}</span>
+          </p>
+        </div>
+
+        {/* Options */}
+        <div className="space-y-4">
+          {currentQuestion.options.map((option, index) => (
+            <button
+              key={index}
+              onClick={() => handleAnswer(option)}
+              className="w-full text-left p-4 bg-white border border-gray-200 rounded-lg shadow-md hover:bg-indigo-50 hover:border-indigo-400 transition duration-200 text-gray-700 font-medium transform hover:scale-[1.01] disabled:opacity-50"
+              disabled={feedback.includes('Incorrect') && attempts >= maxAttempts - 1} // Disable while waiting to move on
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+
+        {/* Feedback and Score */}
+        <footer className="mt-8 pt-4 border-t border-gray-200">
+          <div className={`text-center p-3 rounded-lg font-bold transition-all duration-500 text-sm ${
+            feedback.includes('Correct')
+              ? 'bg-green-100 text-green-700 shadow-md'
+              : feedback.includes('Try again')
+              ? 'bg-yellow-100 text-yellow-700 shadow-md'
+              : feedback.includes('Incorrect')
+              ? 'bg-red-100 text-red-700 shadow-md'
+              : 'text-gray-600'
+          }`}>
+            {feedback || 'Select an answer above.'}
+          </div>
+          <div className="mt-4 text-right text-lg font-semibold text-gray-600">
+            Score: <span className="text-indigo-600">{score}</span> / {totalQuestions}
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+};
+
+export default App;
